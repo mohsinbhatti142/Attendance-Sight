@@ -25,13 +25,10 @@ from src.db.models import Camera, CameraType, Employee, FaceEncoding, EventType,
 from src.utils.image_utils import save_face_image
 from src.core.config import get_settings
 from src.utils.logger import logger
-from src.api.deps import require_admin, require_ai_ready
-from src.db.models import AdminUser
+from src.api.deps import require_ai_ready
 
 settings = get_settings()
-router = APIRouter(prefix="/stream", tags=["Streaming & Kiosk"], dependencies=[Depends(require_admin)])
-# WebSockets are authenticated inside their handler. Keep this router separate
-# so the HTTP-only require_admin(Request, ...) dependency is not applied to it.
+router = APIRouter(prefix="/stream", tags=["Streaming & Kiosk"])
 websocket_router = APIRouter(prefix="/stream", tags=["Streaming & Kiosk"])
 
 
@@ -78,20 +75,6 @@ async def websocket_telemetry(websocket: WebSocket):
     Real-time bidirectional WebSocket stream for Kiosk Telemetry.
     Streams current FPS, detected faces (bboxes, names, liveness), and live punch cards.
     """
-    from src.core.security import verify_token
-    from jose import JWTError
-    token = websocket.cookies.get("attendsight_session")
-    try:
-        payload = verify_token(token) if token else {}
-        admin_id = int(payload.get("sub", 0))
-        from src.db.database import AsyncSessionLocal
-        async with AsyncSessionLocal() as db:
-            admin = await db.get(AdminUser, admin_id)
-            if not admin or not admin.is_active:
-                raise ValueError("Inactive session")
-    except (JWTError, TypeError, ValueError):
-        await websocket.close(code=1008)
-        return
     await websocket.accept()
     try:
         while True:

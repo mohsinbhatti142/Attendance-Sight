@@ -12,12 +12,12 @@ from src.db.models import Employee
 from src.services.face_detection import face_detector
 from src.services.face_matching import face_matcher
 from src.utils.logger import logger
-from src.api.deps import require_admin, require_ai_ready
+from src.api.deps import require_ai_ready
 
 router = APIRouter(
     prefix="/recognition",
     tags=["Recognition"],
-    dependencies=[Depends(require_admin), Depends(require_ai_ready)],
+    dependencies=[Depends(require_ai_ready)],
 )
 
 

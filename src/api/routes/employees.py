@@ -19,10 +19,10 @@ from src.services.face_matching import face_matcher
 from src.utils.image_utils import save_face_image
 from src.utils.logger import logger
 from src.core.config import get_settings
-from src.api.deps import require_admin, require_ai_ready
+from src.api.deps import require_ai_ready
 
 settings = get_settings()
-router = APIRouter(prefix="/employees", tags=["Employees"], dependencies=[Depends(require_admin)])
+router = APIRouter(prefix="/employees", tags=["Employees"])
 
 
 def _employee_photo_url(employee: Employee) -> Optional[str]:

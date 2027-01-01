@@ -15,9 +15,7 @@ from fastapi import Depends, HTTPException
 from src.core.config import get_settings
 from src.utils.logger import logger, setup_logger
 from src.db.database import init_db, AsyncSessionLocal, engine, get_db
-from src.db.models import AdminUser, Camera, FaceEncoding, AttendanceLog, Employee
-from src.api.deps import require_admin
-from src.api.routes import auth
+from src.db.models import Camera, FaceEncoding, AttendanceLog, Employee
 from sqlalchemy import select
 from src.services.face_detection import face_detector
 from src.services.face_matching import face_matcher
@@ -193,7 +191,6 @@ app.include_router(cameras.router, prefix="/api/v1")
 app.include_router(recognition.router, prefix="/api/v1")
 app.include_router(stream.router, prefix="/api/v1")
 app.include_router(stream.websocket_router, prefix="/api/v1")
-app.include_router(auth.router, prefix="/api/v1")
 
 # Only public UI assets are mounted. Biometric data is served through authorized handlers.
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
@@ -212,7 +209,7 @@ async def dashboard():
 
 
 @app.get("/api/v1/biometric-images/{employee_id}/{filename}", include_in_schema=False)
-async def biometric_image(employee_id: int, filename: str, user: AdminUser = Depends(require_admin), db=Depends(get_db)):
+async def biometric_image(employee_id: int, filename: str, db=Depends(get_db)):
     """Serve only an image tied to an enrolled encoding after admin authentication."""
     if filename != os.path.basename(filename) or not filename.lower().endswith(".jpg"):
         raise HTTPException(status_code=404, detail="Image not found")
@@ -231,7 +228,7 @@ async def biometric_image(employee_id: int, filename: str, user: AdminUser = Dep
 
 
 @app.get("/api/v1/audit-images/{attendance_id}", include_in_schema=False)
-async def audit_image(attendance_id: int, user: AdminUser = Depends(require_admin), db=Depends(get_db)):
+async def audit_image(attendance_id: int, db=Depends(get_db)):
     record = await db.get(AttendanceLog, attendance_id)
     if not record or not record.face_image_path:
         raise HTTPException(status_code=404, detail="Image not found")
@@ -244,7 +241,7 @@ async def audit_image(attendance_id: int, user: AdminUser = Depends(require_admi
 
 
 @app.get("/api/v1/enrollment-previews/{filename}", include_in_schema=False)
-async def enrollment_preview(filename: str, user: AdminUser = Depends(require_admin)):
+async def enrollment_preview(filename: str):
     if filename != os.path.basename(filename) or not filename.lower().endswith(".jpg"):
         raise HTTPException(status_code=404, detail="Image not found")
     path = os.path.abspath(os.path.join("data/snapshots", filename))

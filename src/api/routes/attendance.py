@@ -13,9 +13,8 @@ from src.api.schemas.attendance import (
 )
 from src.services.attendance import attendance_service
 from src.utils.logger import logger
-from src.api.deps import require_admin
 
-router = APIRouter(prefix="/attendance", tags=["Attendance"], dependencies=[Depends(require_admin)])
+router = APIRouter(prefix="/attendance", tags=["Attendance"])
 
 
 async def _active_policy(db: AsyncSession):

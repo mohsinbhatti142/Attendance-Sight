@@ -1,23 +1,5 @@
 // static/js/app.js
 const { useState, useEffect, useRef } = React;
-const SAVED_USERNAME_KEY = "attendsight.saved_username";
-
-function getSavedUsername() {
-  try {
-    return window.localStorage.getItem(SAVED_USERNAME_KEY) || "";
-  } catch (error) {
-    console.warn("Could not read the saved administrator username.", error);
-    return "";
-  }
-}
-
-function saveUsername(username) {
-  try {
-    window.localStorage.setItem(SAVED_USERNAME_KEY, username);
-  } catch (error) {
-    console.warn("Could not save the administrator username on this device.", error);
-  }
-}
 
 function announceAttendanceGreeting(employeeName) {
   if (!employeeName || !("speechSynthesis" in window)) return;
@@ -51,18 +33,8 @@ function App() {
     model_provider: "unavailable",
   });
   const [shiftPolicy, setShiftPolicy] = useState(null);
-  const [admin, setAdmin] = useState(null);
-  const [savedUsername, setSavedUsername] = useState(getSavedUsername);
-  const [authReady, setAuthReady] = useState(false);
-  const [setupRequired, setSetupRequired] = useState(false);
-  const [emailConfigured, setEmailConfigured] = useState(false);
-  const [authNotice, setAuthNotice] = useState("");
-  const [authMode, setAuthMode] = useState("signin");
-  const [loginError, setLoginError] = useState("");
-  const [loginBusy, setLoginBusy] = useState(false);
   const [setupModalOpen, setSetupModalOpen] = useState(false);
   const [setupDismissed, setSetupDismissed] = useState(false);
-  const [accountModalOpen, setAccountModalOpen] = useState(false);
 
   // Modals
   const [enrollModalOpen, setEnrollModalOpen] = useState(false);
@@ -73,125 +45,13 @@ function App() {
 
   useEffect(() => {
     Promise.all([
-      fetch("/api/v1/auth/me"),
-      fetch("/api/v1/auth/setup-status"),
-    ]).then(async ([sessionResponse, setupResponse]) => {
-      if (sessionResponse.ok) setAdmin(await sessionResponse.json());
-      if (!setupResponse.ok) throw new Error("Could not read the initial account setup status.");
-      const setup = await setupResponse.json();
-      setSetupRequired(!!setup.setup_required);
-      setEmailConfigured(!!setup.email_configured);
-    }).catch((error) => {
-      console.error("Could not check the local account setup status.", error);
-      setLoginError("Could not connect to Attendance-Sight. Please restart the app and try again.");
-    }).finally(() => setAuthReady(true));
-  }, []);
-
-  useEffect(() => {
-    if (!admin) return;
-    Promise.all([
       fetch("/api/v1/attendance/shift_policy").then((response) => response.ok ? response.json() : null),
       fetch("/api/v1/stream/camera_source").then((response) => response.ok ? response.json() : null),
     ]).then(([shift, camera]) => {
       if (shift) setShiftPolicy(shift);
       if ((!shift?.configured || !camera?.configured) && !setupDismissed) setSetupModalOpen(true);
     }).catch((error) => console.error("Could not check camera and shift setup.", error));
-  }, [admin, setupDismissed]);
-
-  const signIn = async (event) => {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    setLoginBusy(true);
-    setLoginError("");
-    try {
-      const response = await fetch("/api/v1/auth/login", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: form.get("email"), password: form.get("password") }),
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.detail || "Sign-in failed");
-      const username = form.get("email");
-      saveUsername(username);
-      setSavedUsername(username);
-      setAdmin(data);
-    } catch (error) { setLoginError(error.message); }
-    finally { setLoginBusy(false); }
-  };
-
-  const registerFirstAdmin = async (event) => {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    if (form.get("password") !== form.get("confirm_password")) {
-      setLoginError("The passwords do not match.");
-      return;
-    }
-    setLoginBusy(true);
-    setLoginError("");
-    try {
-      const response = await fetch("/api/v1/auth/register-first-admin", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: form.get("email"),
-          password: form.get("password"),
-        }),
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Account setup failed.");
-      const username = data.email;
-      saveUsername(username);
-      setSavedUsername(username);
-      setSetupRequired(false);
-      setAuthNotice("");
-      setAuthMode("signin");
-      setAdmin(data);
-    } catch (error) {
-      setLoginError(error.message);
-    } finally {
-      setLoginBusy(false);
-    }
-  };
-
-  const sendAuthCode = async (endpoint, email, successMessage) => {
-    setLoginError("");
-    setAuthNotice("");
-    try {
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.detail || "Could not send the verification code.");
-      setAuthNotice(data.message || successMessage);
-      return true;
-    } catch (error) {
-      setLoginError(error.message);
-      return false;
-    }
-  };
-
-  const resetPassword = async (body) => {
-    setLoginBusy(true);
-    setLoginError("");
-    setAuthNotice("");
-    try {
-      if (body.new_password.length < 10) throw new Error("Use a password with at least 10 characters.");
-      const response = await fetch("/api/v1/auth/reset-password", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.detail || "Password reset failed.");
-      setAuthNotice(data.message);
-      setAuthMode("signin");
-    } catch (error) {
-      setLoginError(error.message);
-    } finally {
-      setLoginBusy(false);
-    }
-  };
+  }, [setupDismissed]);
 
   // Poll or WebSocket Telemetry
   useEffect(() => {
@@ -268,24 +128,6 @@ function App() {
     };
   }, []);
 
-  if (!authReady) return <div className="min-h-screen grid place-items-center bg-slate-950 text-slate-300">Loading secure workspace…</div>;
-  if (!admin) return (
-    <window.AuthScreen
-      authMode={authMode}
-      setAuthMode={(mode) => { setAuthMode(mode); setLoginError(""); setAuthNotice(""); }}
-      savedUsername={savedUsername}
-      setupRequired={setupRequired}
-      emailConfigured={emailConfigured}
-      loginError={loginError}
-      authNotice={authNotice}
-      loginBusy={loginBusy}
-      onSignIn={signIn}
-      onRegister={registerFirstAdmin}
-      onSendPasswordResetCode={(email) => sendAuthCode("/api/v1/auth/send-password-reset-code", email, "If a verified administrator email matches, a password-reset code has been sent.")}
-      onResetPassword={resetPassword}
-    />
-  );
-
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col font-sans selection:bg-indigo-500 selection:text-white">
       {/* Top Navbar */}
@@ -293,10 +135,7 @@ function App() {
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         totalEnrolled={totalEnrolled}
-        adminUsername={admin.username}
         onOpenSetup={() => { setSetupDismissed(true); setSetupModalOpen(true); }}
-        onOpenAccount={() => setAccountModalOpen(true)}
-        onLogout={async () => { await fetch("/api/v1/auth/logout", {method:"POST"}); setAdmin(null); setAuthMode("signin"); setSetupModalOpen(false); setSetupDismissed(false); }}
       />
 
       {/* Main Content Area */}
@@ -356,20 +195,6 @@ function App() {
         isOpen={setupModalOpen}
         onClose={() => { setSetupDismissed(true); setSetupModalOpen(false); }}
         onSaved={(shift) => setShiftPolicy(shift)}
-      />
-
-      <window.AccountSettingsModal
-        isOpen={accountModalOpen}
-        email={admin.email}
-        emailVerified={admin.email_verified}
-        emailConfigured={emailConfigured}
-        onClose={() => setAccountModalOpen(false)}
-        onEmailUpdated={(data) => {
-          saveUsername(data.email);
-          setSavedUsername(data.email);
-          setAdmin((current) => ({ ...current, username: data.email, ...data }));
-        }}
-        onEmailConfigured={() => setEmailConfigured(true)}
       />
 
       <window.AttendanceCardModal

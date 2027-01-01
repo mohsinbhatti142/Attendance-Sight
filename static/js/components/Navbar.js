@@ -1,9 +1,7 @@
 // static/js/components/Navbar.js
-window.Navbar = function Navbar({ activeTab, setActiveTab, totalEnrolled, adminUsername, onLogout, onOpenSetup, onOpenAccount }) {
+window.Navbar = function Navbar({ activeTab, setActiveTab, totalEnrolled, onOpenSetup }) {
   const [timeStr, setTimeStr] = React.useState("");
   const [dateStr, setDateStr] = React.useState("");
-  const [accountMenuOpen, setAccountMenuOpen] = React.useState(false);
-  const accountMenuRef = React.useRef(null);
 
   React.useEffect(() => {
     function updateClock() {
@@ -15,19 +13,6 @@ window.Navbar = function Navbar({ activeTab, setActiveTab, totalEnrolled, adminU
     const interval = setInterval(updateClock, 1000);
     return () => clearInterval(interval);
   }, []);
-
-  React.useEffect(() => {
-    const closeOnOutsideClick = (event) => {
-      if (accountMenuRef.current && !accountMenuRef.current.contains(event.target)) {
-        setAccountMenuOpen(false);
-      }
-    };
-    document.addEventListener("pointerdown", closeOnOutsideClick);
-    return () => document.removeEventListener("pointerdown", closeOnOutsideClick);
-  }, []);
-
-  const adminLabel = adminUsername || "Admin";
-  const adminInitial = adminLabel.trim().charAt(0).toUpperCase() || "A";
 
   const navItems = [
     { id: "kiosk", label: "Live Attendance", icon: "camera" },
@@ -61,63 +46,15 @@ window.Navbar = function Navbar({ activeTab, setActiveTab, totalEnrolled, adminU
             <span className="text-slate-500">{dateStr}</span>
             <span className="text-indigo-600 font-semibold">{timeStr}</span>
           </div>
-          <div ref={accountMenuRef} className="relative pl-2 sm:pl-3 sm:border-l border-slate-200">
+          <div className="pl-2 sm:pl-3 sm:border-l border-slate-200">
             <button
               type="button"
-              onClick={() => setAccountMenuOpen((open) => !open)}
-              aria-haspopup="menu"
-              aria-expanded={accountMenuOpen}
-              aria-label="Open admin account menu"
-              className="flex items-center gap-2 rounded-xl px-2 py-1.5 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-colors"
+              onClick={onOpenSetup}
+              className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-colors"
             >
-              <span className="w-8 h-8 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700 text-xs font-semibold flex items-center justify-center">{adminInitial}</span>
-              <span className="hidden sm:flex flex-col items-start leading-tight">
-                <span className="text-xs font-medium text-slate-800">{adminLabel}</span>
-                <span className="text-[10px] text-slate-500">Administrator</span>
-              </span>
-              <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className={`w-4 h-4 text-slate-500 transition-transform ${accountMenuOpen ? "rotate-180" : ""}`}>
-                <path d="m5 7.5 5 5 5-5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
+              <i data-lucide="settings-2" className="h-4 w-4 text-slate-500"></i>
+              <span>Camera & shift setup</span>
             </button>
-            {accountMenuOpen && (
-              <div role="menu" aria-label="Admin account" className="absolute right-0 top-full mt-2 w-56 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl shadow-slate-900/10 z-50">
-                <div className="px-3 py-2">
-                  <p className="text-[10px] uppercase tracking-wide text-slate-400">Signed in as</p>
-                  <p className="text-sm font-medium text-slate-800 truncate">{adminLabel}</p>
-                </div>
-                <div className="my-1 border-t border-slate-100" />
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => { setAccountMenuOpen(false); onOpenAccount(); }}
-                  className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors"
-                >
-                  <i data-lucide="user-round-cog" className="h-4 w-4"></i>
-                  <span>Account settings</span>
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => { setAccountMenuOpen(false); onOpenSetup(); }}
-                  className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors"
-                >
-                  <i data-lucide="settings-2" className="h-4 w-4"></i>
-                  <span>Camera & shift setup</span>
-                </button>
-                <div className="my-1 border-t border-slate-100" />
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => { setAccountMenuOpen(false); onLogout(); }}
-                  className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-600 hover:bg-rose-50 hover:text-rose-700 transition-colors"
-                >
-                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
-                    <path d="M10 17l5-5-5-5M15 12H3m9-8h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5" />
-                  </svg>
-                  <span>Sign out</span>
-                </button>
-              </div>
-            )}
           </div>
         </div>
       </div>

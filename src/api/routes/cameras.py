@@ -7,9 +7,8 @@ from src.db.database import get_db
 from src.db.models import Camera
 from src.api.schemas.camera import CameraCreate, CameraResponse, CameraStatus
 from src.utils.logger import logger
-from src.api.deps import require_admin
 
-router = APIRouter(prefix="/cameras", tags=["Cameras"], dependencies=[Depends(require_admin)])
+router = APIRouter(prefix="/cameras", tags=["Cameras"])
 
 
 @router.get("/", response_model=list[CameraResponse])
